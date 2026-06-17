@@ -36,6 +36,14 @@ typedef struct
 } Token;
 
 
+static const TokenType tokenTable[256] = {
+  ['='] = ALLOCATOR,
+  ['+'] = OP_PLUS,
+  ['-'] = OP_MINUS,
+  ['*'] = OP_MULT,
+  ['/'] = OP_DIV,
+};
+
 // Scanner Helpers:
 void addToken(Token *tokens, int *pos, TokenType type, const char *lexeme)
 {
@@ -115,48 +123,29 @@ Token *scanner(const char *input, int *count)
       readWhile(&input, buffer, isdigit);
       addToken(tokens, &pos, TYPE_INT, buffer);
     }
-    else switch (*input)
+    else if (*input == '"')
     {
-      case '=':
-        tokens[pos].type = ALLOCATOR;
-        input++;
-        pos++;
-        break;
-
-      case '"':
-        char buffer[64];
-        readString(&input, buffer);
-        addToken(tokens, &pos, TYPE_STRING, buffer);
-        break;
-
-      case '+':
-        tokens[pos].type = OP_PLUS;
-        input++;
-        pos++;
-        break;
-
-      case '-':
-        tokens[pos].type = OP_MINUS;
-        input++;
-        pos++;
-        break;
-
-      case '*':
-        tokens[pos].type = OP_MULT;
-        input++;
-        pos++;
-        break;
-
-      case '/':
-        tokens[pos].type = OP_DIV;
-        input++;
-        pos++;
-        break;
-
-      default:
-        input++;
-        break;
+      char buffer[64];
+      readString(&input, buffer);
+      addToken(tokens, &pos, TYPE_STRING, buffer);
+      continue;
     }
+    else
+    {
+
+      TokenType type = tokenTable[(unsigned char)*input];
+
+      if (type)
+      {
+        tokens[pos].type = type;
+        /*
+        tokens[pos].lexem[0] = *input;
+        tokens[pos].lexem[1] = '\0';
+        */
+        pos++;
+      }
+    }
+    input++;
   }
   *count = pos;
   return tokens;
