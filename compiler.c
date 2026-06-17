@@ -9,9 +9,24 @@ typedef enum
 {
   TYPE_INT,
   TYPE_STRING,
-  COMMENT,
   IDENTIFIER,
   ALLOCATOR,
+  OP_PLUS,
+  OP_MINUS,
+  OP_MULT,
+  OP_DIV,
+  CF_EQL,
+  CF_GREATER,
+  CF_LESS,
+  CF_GREATER_EQL,
+  CF_LESS_EQL,
+  CF_NOT_EQL,
+  B_TRUE,
+  B_FALSE,
+  B_NONE,
+  BO_NOT,
+  BO_AND,
+  BO_OR,
 } TokenType;
 
 typedef struct
@@ -100,22 +115,47 @@ Token *scanner(const char *input, int *count)
       readWhile(&input, buffer, isdigit);
       addToken(tokens, &pos, TYPE_INT, buffer);
     }
-    else if (*input == '=')
+    else switch (*input)
     {
-      tokens[pos].type = ALLOCATOR;
-      input++;
-      pos++;
-    }
-    else if (*input == '"')
-    {
-      char buffer[64];
+      case '=':
+        tokens[pos].type = ALLOCATOR;
+        input++;
+        pos++;
+        break;
 
-      readString(&input, buffer);
-      addToken(tokens, &pos, TYPE_STRING, buffer);
-    }
-    else
-    {
-      input++;
+      case '"':
+        char buffer[64];
+        readString(&input, buffer);
+        addToken(tokens, &pos, TYPE_STRING, buffer);
+        break;
+
+      case '+':
+        tokens[pos].type = OP_PLUS;
+        input++;
+        pos++;
+        break;
+
+      case '-':
+        tokens[pos].type = OP_MINUS;
+        input++;
+        pos++;
+        break;
+
+      case '*':
+        tokens[pos].type = OP_MULT;
+        input++;
+        pos++;
+        break;
+
+      case '/':
+        tokens[pos].type = OP_DIV;
+        input++;
+        pos++;
+        break;
+
+      default:
+        input++;
+        break;
     }
   }
   *count = pos;
@@ -149,9 +189,12 @@ const char *tokenTypeToString(TokenType type)
     {
     case TYPE_INT:        return "TYPE_INT";
     case TYPE_STRING:     return "TYPE_STRING";
-    case COMMENT:    return "COMMENT";
     case IDENTIFIER: return "IDENTIFIER";
     case ALLOCATOR:  return "ALLOCATOR";
+    case OP_PLUS:    return "OP_PLUS";
+    case OP_MINUS:   return "OP_MINUS";
+    case OP_MULT:    return "OP_MULT";
+    case OP_DIV:     return "OP_DIV";
     default:         return "UNKNOWN";
     }
 }
@@ -161,7 +204,7 @@ const char *tokenTypeToString(TokenType type)
 int main()
 {
 
-  char str[] = "Das = \"ist 43 = ein\" Text44 mit = 32 und 53 Zahlen.";
+  char str[] = "Das = \"ist 43 + = ein / * - \" Text44 mit + = 32 * / und - 53 Zahlen.";
 
   int tokenCount;
 
