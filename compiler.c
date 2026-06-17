@@ -15,12 +15,8 @@ typedef enum
   OP_MINUS,
   OP_MULT,
   OP_DIV,
-  CF_EQL,
   CF_GREATER,
   CF_LESS,
-  CF_GREATER_EQL,
-  CF_LESS_EQL,
-  CF_NOT_EQL,
   B_TRUE,
   B_FALSE,
   B_NONE,
@@ -29,6 +25,15 @@ typedef enum
   BO_OR,
 } TokenType;
 
+/*------------------------------------*/
+
+// Helper Structs:
+typedef struct
+{
+  const char *word;
+  TokenType type;
+} Keyword;
+
 typedef struct
 {
   TokenType type;
@@ -36,19 +41,54 @@ typedef struct
 } Token;
 
 
-static const TokenType tokenTable[256] = {
+static const TokenType charTokenTable[256] = {
   ['='] = ALLOCATOR,
   ['+'] = OP_PLUS,
   ['-'] = OP_MINUS,
   ['*'] = OP_MULT,
   ['/'] = OP_DIV,
+  ['<'] = CF_LESS,
+  ['>'] = CF_GREATER,
 };
+
+static const Keyword keywordTokenTable[] = {
+  {"true", B_TRUE},
+  {"false", B_FALSE},
+  {"none", B_NONE},
+  {"and", BO_AND},
+  {"or", BO_OR},
+  {"not", BO_NOT},
+};
+
+#define KEYWORD_COUNT (sizeof(keywordTokenTable)/sizeof(keywordTokenTable[0]))
+
+TokenType lookupKeyword(const char *word)
+{
+  for (size_t i = 0; i < KEYWORD_COUNT; i++)
+  {
+    if (strcmp(word, keywordTokenTable[i].word) == 0)
+    {
+      return keywordTokenTable[i].type;
+    }
+  }
+  return IDENTIFIER;
+}
+
+/*------------------------------------*/
 
 // Scanner Helpers:
 void addToken(Token *tokens, int *pos, TokenType type, const char *lexeme)
 {
   tokens[*pos].type = type;
-  strcpy(tokens[*pos].lexem, lexeme);
+  if (type == IDENTIFIER ||
+      type == TYPE_STRING ||
+      type == TYPE_INT)
+  {
+    strcpy(tokens[*pos].lexem, lexeme);
+  } else
+  {
+    tokens[*pos].lexem[0] = '\0';
+  }
   (*pos)++;
 }
 
@@ -97,6 +137,8 @@ int isIdentifierChar(int c)
   return isalpha(c) || isdigit(c) || c == '_';
 }
 
+/*------------------------------------*/
+
 // Scanner (Lexical Analysis)
 Token *scanner(const char *input, int *count)
 {
@@ -114,16 +156,19 @@ Token *scanner(const char *input, int *count)
       char buffer[64];
 
       readWhile(&input, buffer, isIdentifierChar);
-      addToken(tokens, &pos, IDENTIFIER, buffer);
+      TokenType type = lookupKeyword(buffer);
+      addToken(tokens, &pos, type, buffer);
+      continue;
     }
-    else if (isdigit(*input))
+    if (isdigit(*input))
     {
       char buffer[64];
 
       readWhile(&input, buffer, isdigit);
       addToken(tokens, &pos, TYPE_INT, buffer);
+      continue;
     }
-    else if (*input == '"')
+    if (*input == '"')
     {
       char buffer[64];
       readString(&input, buffer);
@@ -133,17 +178,15 @@ Token *scanner(const char *input, int *count)
     else
     {
 
-      TokenType type = tokenTable[(unsigned char)*input];
+      TokenType type = charTokenTable[(unsigned char)*input];
 
       if (type)
       {
         tokens[pos].type = type;
-        /*
-        tokens[pos].lexem[0] = *input;
-        tokens[pos].lexem[1] = '\0';
-        */
+        tokens[pos].lexem[0] = '\0';
         pos++;
       }
+
     }
     input++;
   }
@@ -151,25 +194,31 @@ Token *scanner(const char *input, int *count)
   return tokens;
 }
 
+/*------------------------------------*/
+
 // Parser (Syntax Analysis)
 
+/*------------------------------------*/
 
 // Semantic Analysis
 
+/*------------------------------------*/
 
 // IR Generation
 
+/*------------------------------------*/
 
 // Optimization
 
+/*------------------------------------*/
 
 // Code Generation
 
+/*------------------------------------*/
 
 // Machine Code / Executable
 
-
-//====================================//
+/*------------------------------------*/
 
 // Helper
 const char *tokenTypeToString(TokenType type)
@@ -184,6 +233,14 @@ const char *tokenTypeToString(TokenType type)
     case OP_MINUS:   return "OP_MINUS";
     case OP_MULT:    return "OP_MULT";
     case OP_DIV:     return "OP_DIV";
+    case CF_LESS:    return "CF_LESS";
+    case CF_GREATER: return "CF_GREATER";
+    case B_TRUE:     return "B_TRUE";
+    case B_FALSE:    return "B_FALSE";
+    case B_NONE:     return "B_NONE";
+    case BO_AND:     return "BO_AND";
+    case BO_OR:      return "BO_OR";
+    case BO_NOT:     return "BO_NOT";
     default:         return "UNKNOWN";
     }
 }
@@ -193,7 +250,7 @@ const char *tokenTypeToString(TokenType type)
 int main()
 {
 
-  char str[] = "Das = \"ist 43 + = ein / * - \" Text44 mit + = 32 * / und - 53 Zahlen.";
+  char str[] = "Das and not or none true false = \"ist not 43 + = ein / > < * - \" Text44 mit + < > = 32 * / und - 53 Zahlen.";
 
   int tokenCount;
 
