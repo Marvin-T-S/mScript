@@ -10,7 +10,7 @@ typedef enum
   TYPE_INT,
   TYPE_STRING,
   IDENTIFIER,
-  ALLOCATOR,
+  OP_ASSIGN,
   OP_PLUS,
   OP_MINUS,
   OP_MULT,
@@ -42,7 +42,7 @@ typedef struct
 
 
 static const TokenType charTokenTable[256] = {
-  ['='] = ALLOCATOR,
+  ['='] = OP_ASSIGN,
   ['+'] = OP_PLUS,
   ['-'] = OP_MINUS,
   ['*'] = OP_MULT,
@@ -151,10 +151,10 @@ Token *scanner(const char *input, int *count)
   int pos = 0;
   while(*input)
   {
+    char buffer[64];
+
     if (isalpha(*input) || *input == '_')
     {
-      char buffer[64];
-
       readWhile(&input, buffer, isIdentifierChar);
       TokenType type = lookupKeyword(buffer);
       addToken(tokens, &pos, type, buffer);
@@ -162,15 +162,12 @@ Token *scanner(const char *input, int *count)
     }
     if (isdigit(*input))
     {
-      char buffer[64];
-
       readWhile(&input, buffer, isdigit);
       addToken(tokens, &pos, TYPE_INT, buffer);
       continue;
     }
     if (*input == '"')
     {
-      char buffer[64];
       readString(&input, buffer);
       addToken(tokens, &pos, TYPE_STRING, buffer);
       continue;
@@ -228,7 +225,7 @@ const char *tokenTypeToString(TokenType type)
     case TYPE_INT:        return "TYPE_INT";
     case TYPE_STRING:     return "TYPE_STRING";
     case IDENTIFIER: return "IDENTIFIER";
-    case ALLOCATOR:  return "ALLOCATOR";
+    case OP_ASSIGN:  return "OP_ASSIGN";
     case OP_PLUS:    return "OP_PLUS";
     case OP_MINUS:   return "OP_MINUS";
     case OP_MULT:    return "OP_MULT";
